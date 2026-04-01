@@ -15,6 +15,7 @@ import org.springframework.stereotype.Service;
 
 import java.util.List;
 import java.util.Optional;
+import java.util.stream.Collectors;
 import org.springframework.web.multipart.MultipartFile;
 
 @Service
@@ -166,10 +167,43 @@ public class EntiteOdcService implements CrudService<Entite, Long> {
      * Récupère toutes les directions (entités de type DIRECTION)
      */
     public List<EntiteDTO> findDirections() {
-        return entiteOdcRepository.findByType(TypeEntite.DIRECTION)
-                .stream()
+        List<Entite> directions = entiteOdcRepository.findByType(TypeEntite.DIRECTION);
+        return directions.stream()
                 .map(EntiteMapper::toDto)
-                .toList();
+                .collect(Collectors.toList());
+    }
+
+    // Récupérer les services d'une direction parente
+    public List<EntiteDTO> findServicesByParent(Long parentId) {
+        List<Entite> services = entiteOdcRepository.findByParentId(parentId);
+        return services.stream()
+                .map(EntiteMapper::toDto)
+                .collect(Collectors.toList());
+    }
+
+    /**
+     * Test de la liaison responsable-entité
+     */
+    public String testLiaisonResponsable(Long entiteId) {
+        Optional<Entite> entiteOpt = entiteOdcRepository.findById(entiteId);
+        if (entiteOpt.isEmpty()) {
+            return "Entité non trouvée";
+        }
+        
+        Entite entite = entiteOpt.get();
+        StringBuilder result = new StringBuilder();
+        result.append("Entité: ").append(entite.getNom()).append("\n");
+        result.append("Type: ").append(entite.getType()).append("\n");
+        
+        if (entite.getResponsable() != null) {
+            result.append("Responsable ID: ").append(entite.getResponsable().getId()).append("\n");
+            result.append("Responsable Nom: ").append(entite.getResponsable().getNom()).append("\n");
+            result.append("Responsable Email: ").append(entite.getResponsable().getEmail()).append("\n");
+        } else {
+            result.append("Responsable: NULL ❌\n");
+        }
+        
+        return result.toString();
     }
 
 }
